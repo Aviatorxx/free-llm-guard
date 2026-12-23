@@ -46,7 +46,7 @@ flowchart LR
 Run in 3 lines:
 
 ```bash
-git clone https://github.com/<your-handle>/free-llm-guard.git && cd free-llm-guard
+git clone https://github.com/Aviatorxx/free-llm-guard.git && cd free-llm-guard
 cp config.example.yaml config.yaml
 uv venv && uv pip install -e . && .venv/bin/free-llm-guard --config config.yaml
 ```
