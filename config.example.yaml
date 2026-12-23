@@ -1,0 +1,57 @@
+# free-llm-guard configuration
+# Compliance rule: Only cross-platform official free tiers + local Ollama fallback are allowed.
+# Duplicate provider names (same-platform multi-account / multi-key rotation) are rejected on startup.
+
+server:
+  host: "127.0.0.1"
+  port: 8787
+  request_timeout_seconds: 60
+
+guard:
+  # Hard whitelist: only these requested model IDs are permitted locally.
+  # Any paid or unknown model (e.g., gpt-5, claude-opus-4, gemini-2.5-pro) is blocked immediately with HTTP 403.
+  # IMPORTANT: Before running against live cloud APIs, verify and replace the example model IDs below
+  # using your own Google AI Studio (https://aistudio.google.com/rate-limit) and Groq Console (https://console.groq.com) panels.
+  allowed_models:
+    - "free-default"
+    - "gemini-2.5-flash"
+    - "openai/gpt-oss-20b"
+    - "qwen2.5-coder:7b"
+
+  # Block image/audio/video content blocks to prevent accidental multimodal billing.
+  block_multimodal_inputs: true
+
+  # Local hard circuit breakers (protect against runaway coding-agent loops).
+  max_tokens_per_request: 2048
+  default_max_tokens: 1024
+  max_requests_per_hour: 60
+  max_requests_per_day: 250
+  max_tokens_per_day: 200000
+
+  # Optional: persist daily usage counters across restarts (leave null for memory-only).
+  state_file: null
+
+  # HTTP status codes that trigger automatic fallback to the next distinct official provider.
+  fallback_status_codes: [429, 502, 503, 504]
+
+# Cross-platform fallback chain (evaluated strictly in order; each provider name must be unique).
+# API keys are read ONLY from local environment variables and never leave your machine except to their official endpoint.
+# Note: Verify active free-tier model IDs in your own console (e.g., Google AI Studio / Groq Console) before running.
+fallback_chain:
+  - provider: "google_ai_studio"
+    base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+    api_key_env: "GEMINI_API_KEY"
+    model: "gemini-2.5-flash"
+    require_api_key: true
+
+  - provider: "groq_free"
+    base_url: "https://api.groq.com/openai/v1"
+    api_key_env: "GROQ_API_KEY"
+    model: "openai/gpt-oss-20b"
+    require_api_key: true
+
+  - provider: "ollama_local"
+    base_url: "http://127.0.0.1:11434/v1"
+    api_key_env: "OLLAMA_API_KEY"
+    model: "qwen2.5-coder:7b"
+    require_api_key: false
